@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GATE CSE Practice Generator</title>
+<meta name="description" content="Generate GATE CSE style practice tests with an AI API, take them against the clock and get them auto-checked.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+:root{--bg:#eef2f1;--panel:#fff;--ink:#16211f;--mute:#5d6b68;--line:#cfd9d6;--brand:#0b5d57;--brand2:#e9f3f1;--ok:#1b7a3d;--okbg:#e4f4ea;--bad:#b3261e;--badbg:#fbe9e7;--warn:#8a5a00;--warnbg:#fff4d6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+h1,h2{font-family:Georgia,"Times New Roman",serif;margin:0}
+.wrap{max-width:900px;margin:0 auto;padding:20px 16px 80px}
+header.top{padding:18px 0 6px}
+header.top h1{font-size:30px;color:var(--brand)}
+header.top p{margin:4px 0 0;color:var(--mute)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff;color:var(--ink)}
+textarea{min-height:70px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid #7bc4bb;outline-offset:1px}
+button{font:inherit;font-weight:600;padding:9px 16px;border-radius:6px;border:1px solid var(--brand);background:var(--brand);color:#fff;cursor:pointer}
+button.alt{background:#fff;color:var(--brand)}
+button.danger{background:var(--bad);border-color:var(--bad)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.hint{font-size:13px;color:var(--mute);margin-top:4px}
+#status{margin-top:10px;font-size:14px}
+.errbox{border:1px solid var(--bad);background:var(--badbg);border-radius:8px;padding:12px 14px;margin-top:12px;font-size:14.5px}
+.errbox ul{margin:6px 0 8px;padding-left:20px}
+.errbox summary{cursor:pointer;font-weight:600;margin:6px 0}
+.errbox pre{white-space:pre-wrap;word-break:break-word;max-height:340px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:6px;padding:8px;font:12.5px/1.4 Consolas,Menlo,monospace;margin:6px 0 10px}
+.katex{font-size:1.05em}
+.err{color:var(--bad)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.bar button{padding:6px 12px;background:#fff;color:var(--ink);border-color:#fff}
+#clock{font:700 24px/1 Consolas,Menlo,monospace;min-width:110px}
+#clock.low{color:#ffb3ab}
+#clock.hide{visibility:hidden}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:14px 0}
+.q.right{border-color:var(--ok);background:#fbfefc}.q.wrong{border-color:var(--bad)}.q.skip{border-color:#c9a227}
+.qh{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap;margin-bottom:8px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--brand2);color:var(--brand);margin-right:4px}
+.qt{white-space:pre-wrap;font-size:16.5px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:6px;margin:6px 0;cursor:pointer}
+.opt input{width:auto;margin-top:5px}
+.opt.sel{background:var(--brand2);border-color:var(--brand)}
+.opt.corr{background:var(--okbg);border-color:var(--ok)}
+.opt.mis{background:var(--badbg);border-color:var(--bad)}
+.num{max-width:240px}
+.dg{margin:10px 0;padding:8px;background:#f7faf9;border:1px solid var(--line);border-radius:6px;overflow-x:auto}
+.dg pre{display:inline-block;margin:0;white-space:pre;font:14px/1.2 Consolas,Menlo,"Courier New",monospace;color:#10302c}
+.res{margin-top:10px;padding:10px 12px;border-radius:6px;background:#f4f7f6;font-size:15px}
+.res b{font-weight:700}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:10px 0}
+.sum div{background:var(--brand2);border-radius:8px;padding:10px;text-align:center}
+.sum strong{display:block;font:700 22px Georgia,serif;color:var(--brand)}
+.hidden{display:none!important}
+#report{display:none}
+@media print{
+ body{background:#fff;font-size:12px}
+ body>*:not(#report){display:none!important}
+ #report{display:block;padding:0}
+ #report .pq{page-break-inside:avoid;border-bottom:1px solid #999;padding:8px 0}
+ #report .qt{font-size:12px}
+ #report .dg{border:1px solid #999;background:#fff}
+ #report .dg pre{font-size:9px}
+}
+</style>
+</head>
+<body>
+
+<div id="setup" class="wrap">
+ <header class="top">
+  <h1>GATE CSE Practice Generator</h1>
+  <p>Generate a fresh paper in GATE style, take it against the clock, get it auto-checked.</p>
+ </header>
+
+ <div class="card">
+  <div class="grid">
+   <div><label for="prov">Provider</label><select id="prov"><option value="openai">OpenAI</option><option value="groq">Groq (gsk_ keys)</option><option value="xai">xAI Grok (xai- keys)</option></select></div>
+   <div><label for="key">API key</label><input id="key" type="password" placeholder="sk-... / gsk_... / xai-..." autocomplete="off"><div class="hint" id="keyhint"></div></div>
+   <div><label for="model">Model</label><input id="model" value="gpt-4o-mini"><div class="hint">Editable. Any chat model your key can use.</div></div>
+  </div>
+  <div class="row" style="margin-top:8px"><label style="margin:0;font-weight:400"><input id="remember" type="checkbox" style="width:auto"> Remember key on this device</label></div>
+ </div>
+
+ <div class="card">
+  <div class="grid">
+   <div><label for="topic">Topic</label><select id="topic"></select></div>
+   <div><label for="nMcq">MCQ</label><input id="nMcq" type="number" min="0" max="65" value="6"></div>
+   <div><label for="nMsq">MSQ</label><input id="nMsq" type="number" min="0" max="65" value="2"></div>
+   <div><label for="nNat">Numerical</label><input id="nNat" type="number" min="0" max="65" value="2"></div>
+  </div>
+  <div class="hint">Total: <b id="tot">10</b> of 65 maximum. Time allowed: <b id="mins">28</b> min (GATE pace: 180 min for 65).</div>
+  <label for="extra" style="margin-top:12px">Extra reference PYQs (optional)</label>
+  <textarea id="extra" placeholder="Paste any GATE questions you want the generator to imitate."></textarea>
+  <div class="row" style="margin-top:12px"><button id="gen">Generate test</button></div>
+  <div id="status" aria-live="polite"></div>
+  <div id="errbox" class="errbox hidden" role="alert"></div>
+ </div>
+</div>
+
+<div id="test" class="hidden">
+ <div class="bar">
+  <div class="row"><span id="clock">00:00</span>
+   <button id="btnPause">Stop timer</button>
+   <button id="btnHide">Hide timer</button></div>
+  <div class="row"><button id="btnCopyAll">Copy all</button><button id="btnSubmit">Submit test</button></div>
+ </div>
+ <div class="wrap" style="padding-top:0">
+  <div id="summary" class="card hidden"></div>
+  <div id="qs"></div>
+  <div class="row hidden" id="after"><button id="btnPdf">Download PDF</button><button class="alt" id="btnJson">Download JSON</button><button class="alt" id="btnNew">New test</button></div>
+ </div>
+</div>
+
+<div id="report"></div>
+
+<script>
+const TOPICS=["Random (all CSE topics)","Engineering Mathematics: Discrete Math & Graph Theory","Engineering Mathematics: Linear Algebra & Calculus","Engineering Mathematics: Probability & Statistics","Digital Logic","Computer Organization & Architecture","Programming & Data Structures","Algorithms","Theory of Computation","Compiler Design","Operating Systems","Databases","Computer Networks","General Aptitude"];
+const SEEDS=`Style seeds (GATE CSE):
+- MSQ (2021): Which statement(s) is/are correct about CPU scheduling? (turnaround time includes waiting time; round-robin works without knowing burst times; preemption needs hardware support; goal is only to maximize utilization.)
+- NAT (2026): C program with for(i=0;i<3;i++){ if(fork()==0) continue; else break; } printf("Hello"); - how many times does printf execute?
+- NAT (2026): FCFS with processes A (burst 6 s, arriving 10,20,30,40,50) and C (burst 8 s, arriving 11,22,33,44,55) - find the average waiting time.
+- MSQ (2023): Which scheduling algorithms can cause starvation? FIFO, Round Robin, Priority, SJF.
+- MSQ (2023): What must be saved on a context switch between two threads of the same process?
+- MCQ (2024): Two threads updating shared variables a and b atomically per statement - list all possible final (a,b).
+- MCQ (2024): Which process state transition is NOT possible?`;
+const $=id=>document.getElementById(id);
+const PROV={openai:{url:"https://api.openai.com/v1/chat/completions",model:"gpt-4o-mini",batch:8,host:"api.openai.com"},
+ groq:{url:"https://api.groq.com/openai/v1/chat/completions",model:"llama-3.3-70b-versatile",batch:5,host:"api.groq.com"},
+ xai:{url:"https://api.x.ai/v1/chat/completions",model:"grok-3-mini",batch:8,host:"api.x.ai"}};
+const prov=()=>PROV[$("prov").value];
+function setProv(v,keepModel){$("prov").value=v;const m=$("model").value.trim();if(!keepModel&&(!m||Object.values(PROV).some(x=>x.model===m)))$("model").value=PROV[v].model;$("keyhint").textContent="Sent only to "+PROV[v].host+" from your browser."}
+$("prov").onchange=()=>setProv($("prov").value);
+$("key").addEventListener("input",()=>{const k=$("key").value.trim();const v=k.startsWith("gsk_")?"groq":k.startsWith("xai-")?"xai":k.startsWith("sk-")?"openai":null;if(v&&v!==$("prov").value)setProv(v)});
+setProv("openai");
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let Q=[],secs=0,left=0,timer=null,paused=false,submitted=false;
+
+TOPICS.forEach(t=>{const o=document.createElement("option");o.textContent=t;$("topic").appendChild(o)});
+try{const k=localStorage.getItem("gk");if(k){$("key").value=k;$("remember").checked=true;const v=localStorage.getItem("gp");if(PROV[v])setProv(v)}}catch(e){}
+function counts(){return [+$("nMcq").value||0,+$("nMsq").value||0,+$("nNat").value||0].map(v=>Math.max(0,Math.floor(v)))}
+function upd(){const t=counts().reduce((a,b)=>a+b,0);$("tot").textContent=t;$("tot").style.color=t>65||t<1?"var(--bad)":"inherit";$("mins").textContent=Math.round(t*180/65)}
+["nMcq","nMsq","nNat"].forEach(i=>$(i).addEventListener("input",upd));upd();
+
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.random()*a.length|0];
+
+async function callAI(specs){
+ const names={mcq:"MCQ (4 options, exactly one correct)",msq:"MSQ (4 options, one or more correct, no negative marking)",num:"numerical answer type (no options)"};
+ const list=specs.map((s,i)=>`${i+1}. type=${s.t} [${names[s.t]}], topic="${s.topic}", marks=${s.m}`).join("\n");
+ const sys="You are a senior GATE CSE paper setter. You write original questions that match the difficulty, phrasing and style of GATE CSE papers from 2005 to 2026. Every answer must be correct and verified step by step before you output it. Reply with JSON only.";
+ const user=`${SEEDS}\n\n${$("extra").value.trim()?"Additional reference PYQs from the student:\n"+$("extra").value.trim()+"\n\n":""}Write ${specs.length} NEW questions (do not copy the seeds) with these specs:\n${list}\n\nReturn one JSON object keyed "1","2",... in the same order:\n{"1":{"q":"question text (use \\n for code lines)","t":"mcq|msq|num","c1":"","c2":"","c3":"","c4":"","a":ANSWER,"d":["ASCII line 1","ASCII line 2"],"e":"short explanation","m":1}}\nRules: for mcq/msq, a is an array of letters like ["B"] or ["A","C"], and c1..c4 map to A..D. For num, omit c1..c4 and a is [min,max] (equal numbers for an exact value). Math: write EVERY mathematical expression in questions, options and explanations as LaTeX wrapped in single dollar signs, for example $\\\\int_0^{\\\\pi} \\\\sin^2 x\\\\,dx$, $\\\\frac{\\\\pi}{2}$, $n^2$, $O(n \\\\log n)$, $x_i$, $A \\\\cup B$. Because the reply is JSON, every LaTeX backslash MUST be written as two backslashes. Never use plain notation like sin^2 x or \\pi/2 outside dollar signs, and keep ordinary words and program code outside dollar signs. Keep t and m exactly as specified.
+Diagrams: whenever a question needs a figure (graphs, trees, automata, circuits, Gantt charts, timelines, memory or page-table layouts, network topologies, ER or relational sketches, K-maps, process trees), put it in "d" as an ARRAY of strings, one string per line of ASCII art. Use only + - | / < > ^ v * o [ ] ( ) = _ . and letters. NEVER use the backslash character or double quotes inside a diagram. Keep every line under 56 characters, pad with spaces for alignment, and make the question text refer to "the figure below". Use [] when no figure is needed. For code inside "q", use a single string with \\n between lines and avoid backslashes in code. The whole reply must be valid JSON.`;
+ const msgs=[{role:"system",content:sys},{role:"user",content:user}];
+ const log=[];
+ const desc=(tag,r,d,raw)=>{const er=d&&d.error;let t=`[${tag}]\nProvider: ${$("prov").value} (${prov().host})\nModel: ${$("model").value.trim()}\nHTTP status: ${r.status}`;
+  if(er){t+=`\nError message: ${er.message||JSON.stringify(er)}`;if(er.type)t+=`\nError type: ${er.type}`;if(er.code)t+=`\nError code: ${er.code}`;if(er.failed_generation)t+=`\n\nfailed_generation (what the model actually wrote):\n${er.failed_generation}`}
+  if(raw)t+=`\n\nModel output that could not be parsed:\n${raw}`;return t};
+ const bad=m=>{const e=new Error(m);e.detail=log.join("\n\n----------\n\n");throw e};
+ async function post(f){
+  const body=JSON.stringify({model:$("model").value.trim(),temperature:0.6,...(f?{response_format:{type:"json_object"}}:{}),messages:msgs});
+  let r,d;
+  for(let k=0;k<4;k++){
+   r=await fetch(prov().url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+$("key").value.trim()},body});
+   d=await r.json().catch(()=>({}));
+   if(r.status!==429||k===3)break;
+   const w=Math.min(60,Math.ceil(parseFloat(r.headers.get("retry-after"))||(+(/try again in ([\d.]+)s/i.exec(d.error?.message||"")?.[1])||12)+1));
+   for(let t=w;t>0;t--){$("status").textContent=`Rate limit reached, retrying in ${t}s...`;await new Promise(z=>setTimeout(z,1000))}
+  }
+  return {r,d};
+ }
+ let {r,d}=await post(true),o=null;
+ if(r.ok){const c=d.choices?.[0]?.message?.content||"";try{o=parseLoose(c)}catch(e){log.push(desc("Attempt 1, JSON mode",r,d,c))}}
+ else{
+  const fg=d.error?.failed_generation;let fixed=false;
+  if(fg){try{o=parseLoose(fg);fixed=true}catch(e){}}
+  if(!fixed){log.push(desc("Attempt 1, JSON mode",r,d));
+   if(!fg&&!/json|generat/i.test(d.error?.message||""))bad(d.error?.message||("HTTP "+r.status))}
+ }
+ if(!o){
+  ({r,d}=await post(false));
+  if(!r.ok){log.push(desc("Attempt 2, plain mode",r,d));bad(d.error?.message||("HTTP "+r.status))}
+  const c=d.choices?.[0]?.message?.content||"";
+  try{o=parseLoose(c)}catch(e){log.push(desc("Attempt 2, plain mode",r,d,c));bad("The model's reply could not be read as JSON, even after automatic repair.")}
+ }
+ if(!o||typeof o!=="object"){log.push("Parsed value was not a JSON object.");bad("Unexpected reply format from the model.")}
+ const arr=Object.keys(o).sort((a,b)=>a-b).map(k=>o[k]);
+ if(!arr.length){log.push("The JSON object was empty:\n"+JSON.stringify(o));bad("The model returned no questions.")}
+ return arr.slice(0,specs.length).map((x,i)=>norm(x,specs[i]));
+}
+function showErr(e,n){
+ const st=$("status");st.className="";st.textContent="";
+ const m=e.message||String(e),det=e.detail||"",all=(m+" "+det).toLowerCase(),tips=[];
+ if(e instanceof TypeError||/failed to fetch|networkerror/.test(all))tips.push("The browser could not reach the provider. Check your internet connection, VPN or ad blocker, and that the right provider is selected.");
+ if(/401|invalid api key|incorrect api key|unauthor/.test(all))tips.push("The key was rejected. Check that it was copied in full and matches the provider (gsk_ = Groq, xai- = xAI, sk- = OpenAI).");
+ if(/429|rate limit|quota/.test(all))tips.push("Rate limit or quota reached. Wait a minute, lower the number of questions, or use another model.");
+ if(/(not found|does not exist|decommission|not supported)/.test(all)&&/model/.test(all))tips.push("This model name is not available to your key. Change the Model field.");
+ if(/json|failed_generation/.test(all))tips.push("The model wrote malformed JSON. Click Generate test again, lower the question count, or use a stronger model (on Groq: llama-3.3-70b-versatile or openai/gpt-oss-120b).");
+ let h=`<b>Generation failed.</b> ${esc(m)}`;
+ if(n)h+=`<div>${n} questions were generated before the error. Reduce the count and retry.</div>`;
+ if(tips.length)h+="<ul>"+tips.map(t=>`<li>${esc(t)}</li>`).join("")+"</ul>";
+ if(det)h+=`<details open><summary>Full error details</summary><pre>${esc(det)}</pre></details><button class="alt" id="cpErr">Copy error details</button>`;
+ const b=$("errbox");b.innerHTML=h;b.classList.remove("hidden");
+ const c=$("cpErr");if(c)c.onclick=()=>copy(m+"\n\n"+det,c);
+ b.scrollIntoView({block:"nearest"});
+}
+function parseLoose(t){
+ t=String(t).trim().replace(/^```(?:json)?/i,"").replace(/```$/,"");
+ const a=t.indexOf("{"),b=t.lastIndexOf("}");if(a>=0&&b>a)t=t.slice(a,b+1);
+ try{return JSON.parse(t)}catch(e){}
+ let o="",inS=false;
+ for(let i=0;i<t.length;i++){const c=t[i];
+  if(!inS){o+=c;if(c=='"')inS=true;continue}
+  if(c==="\\"){const n=t[i+1];if(n==='"'&&/^\s*(,\s*["\[{]|[\]}])/.test(t.slice(i+2,i+14))){o+="\\\\";continue}if(n&&('"\\/bfnrt'.includes(n)||(n==="u"&&/^[0-9a-fA-F]{4}$/.test(t.slice(i+2,i+6))))){o+=c+n;i++}else o+="\\\\";continue}
+  if(c==='"'){if(/^\s*[,:}\]]/.test(t.slice(i+1,i+12))){o+=c;inS=false}else o+='\\"';continue}
+  if(c==="\n")o+="\\n";else if(c==="\r"){}else if(c==="\t")o+="\\t";else o+=c}
+ return JSON.parse(o)}
+function cleanD(d){if(Array.isArray(d))d=d.join("\n");let l=String(d||"").replace(/\r/g,"").replace(/\t/g,"    ").split("\n");while(l.length&&!l[0].trim())l.shift();while(l.length&&!l[l.length-1].trim())l.pop();return l.map(v=>v.replace(/\s+$/,"")).join("\n")}
+const fixMath=v=>String(v).replace(/\x0c(?=[a-z])/g,"\\f").replace(/\x08(?=[a-z])/g,"\\b").replace(/\t(?=(imes|heta|au|ext|ilde|riangle|op|an|o)\b)/g,"\\t").replace(/\r(?=(ho|ight|angle|ceil|floor)[a-z]*)/g,"\\r").replace(/\n(?=(eq|u|e|ot|abla|otin|eg|mid|leq|geq)\b)/g,"\\n");
+function norm(x,s){
+ const t=s.t;const q={q:fixMath(Array.isArray(x.q)?x.q.join("\n"):String(x.q||"")),d:cleanD(x.d),t,topic:s.topic,m:s.m,e:fixMath(x.e||""),ua:t==="num"?"":[]};
+ if(t!=="num"){["c1","c2","c3","c4"].forEach(c=>q[c]=fixMath(x[c]??""));
+  let a=Array.isArray(x.a)?x.a:[x.a];a=a.map(v=>String(v).trim().toUpperCase().replace(/[^A-D1-4]/g,"")).map(v=>"1234".includes(v)&&v?"ABCD"[+v-1]:v).filter(v=>"ABCD".includes(v)&&v);
+  q.a=[...new Set(a)].sort();if(t==="mcq")q.a=q.a.slice(0,1);}
+ else{let a=Array.isArray(x.a)?x.a:[x.a,x.a];const n=a.map(Number).filter(v=>!isNaN(v));q.a=n.length>=2?[Math.min(...n),Math.max(...n)]:n.length?[n[0],n[0]]:[0,0];}
+ return q;
+}
+
+$("gen").onclick=async()=>{
+ const [a,b,c]=counts(),tot=a+b+c,st=$("status");st.className="";$("errbox").classList.add("hidden");
+ if(!$("key").value.trim()){st.className="err";st.textContent="Enter your API key.";return}
+ if(tot<1||tot>65){st.className="err";st.textContent="Choose between 1 and 65 questions in total.";return}
+ try{if($("remember").checked){localStorage.setItem("gk",$("key").value.trim());localStorage.setItem("gp",$("prov").value)}else localStorage.removeItem("gk")}catch(e){}
+ const types=shuffle([...Array(a).fill("mcq"),...Array(b).fill("msq"),...Array(c).fill("num")]);
+ const real=TOPICS.slice(1),sel=$("topic").value;
+ const specs=types.map(t=>({t,topic:sel===TOPICS[0]?pick(real):sel,m:Math.random()<.5?1:2}));
+ $("gen").disabled=true;const out=[];
+ try{
+  const B=prov().batch;
+  for(let i=0;i<specs.length;i+=B){
+   st.textContent=`Generating questions ${i+1}-${Math.min(i+B,specs.length)} of ${specs.length}...`;
+   let res;try{res=await callAI(specs.slice(i,i+B))}catch(e){if(/Unexpected|JSON/.test(e.message)){res=await callAI(specs.slice(i,i+B))}else throw e}
+   out.push(...res);
+  }
+  Q=out;startTest(tot);st.textContent="";
+ }catch(e){showErr(e,out.length)}
+ $("gen").disabled=false;
+};
+
+function startTest(n){
+ submitted=false;paused=false;secs=left=Math.round(n*180/65*60);
+ $("setup").classList.add("hidden");$("test").classList.remove("hidden");
+ $("summary").classList.add("hidden");$("after").classList.add("hidden");
+ $("btnSubmit").disabled=false;$("btnPause").disabled=false;$("btnPause").textContent="Stop timer";
+ render();renderMath($("qs"));fit();clearInterval(timer);tick();timer=setInterval(()=>{if(!paused){left--;tick();if(left<=0)submit()}},1000);window.scrollTo(0,0);
+}
+function tick(){const m=Math.floor(Math.max(left,0)/60),s=Math.max(left,0)%60;$("clock").textContent=String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");$("clock").classList.toggle("low",left<300)}
+$("btnPause").onclick=()=>{paused=!paused;$("btnPause").textContent=paused?"Resume timer":"Stop timer"};
+$("btnHide").onclick=()=>{const h=$("clock").classList.toggle("hide");$("btnHide").textContent=h?"Show timer":"Hide timer"};
+
+function renderMath(el){if(window.renderMathInElement)try{renderMathInElement(el,{delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false},{left:"\\(",right:"\\)",display:false},{left:"\\[",right:"\\]",display:true}],throwOnError:false})}catch(e){}}
+function fit(){document.querySelectorAll(".dg").forEach(b=>{const p=b.querySelector("pre");p.style.fontSize="14px";const av=b.clientWidth-18,w=p.offsetWidth;let f=14;if(w>av)f=Math.max(6,Math.floor(140*av/w)/10);p.style.fontSize=f+"px"})}
+let rz;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(fit,80)});
+function qText(q,i){let s=`Q${i+1} [${q.t.toUpperCase()}, ${q.m} mark${q.m>1?"s":""}, ${q.topic}]\n${q.q}${q.d?"\nFigure:\n"+q.d:""}`;if(q.t!=="num")s+=`\nA) ${q.c1}\nB) ${q.c2}\nC) ${q.c3}\nD) ${q.c4}`;return s}
+function copy(text,btn){const done=()=>{const o=btn.textContent;btn.textContent="Copied";setTimeout(()=>btn.textContent=o,1200)};
+ if(navigator.clipboard)navigator.clipboard.writeText(text).then(done,()=>fb());else fb();
+ function fb(){const t=document.createElement("textarea");t.value=text;document.body.appendChild(t);t.select();document.execCommand("copy");t.remove();done()}}
+
+function render(){
+ $("qs").innerHTML="";
+ Q.forEach((q,i)=>{
+  const d=document.createElement("div");d.className="q";d.id="q"+i;
+  let h=`<div class="qh"><div><b>Q${i+1}.</b> <span class="tag">${q.t.toUpperCase()}</span><span class="tag">${q.m} mark${q.m>1?"s":""}</span><span class="tag">${esc(q.topic.replace(/^Engineering Mathematics: /,""))}</span></div><button class="alt cp" data-i="${i}">Copy</button></div><div class="qt">${esc(q.q)}</div>${q.d?`<div class="dg" role="img" aria-label="Diagram"><pre>${esc(q.d)}</pre></div>`:""}`;
+  if(q.t==="num")h+=`<div style="margin-top:10px"><label for="n${i}">Your answer (numerical)</label><input class="num" id="n${i}" type="number" step="any" data-i="${i}"></div>`;
+  else["c1","c2","c3","c4"].forEach((c,k)=>{h+=`<label class="opt" data-i="${i}" data-l="${"ABCD"[k]}"><input type="${q.t==="mcq"?"radio":"checkbox"}" name="o${i}" value="${"ABCD"[k]}"><span><b>${"ABCD"[k]}.</b> ${esc(q[c])}</span></label>`});
+  if(q.t==="mcq")h+=`<button class="alt clr" data-i="${i}" style="margin-top:6px;padding:4px 10px">Clear</button>`;
+  d.innerHTML=h+`<div class="res hidden"></div>`;$("qs").appendChild(d);
+ });
+}
+$("qs").addEventListener("input",e=>{
+ if(submitted)return;const t=e.target,i=t.closest("[data-i]")?.dataset.i;if(i===undefined)return;const q=Q[i];
+ if(q.t==="num")q.ua=t.value;
+ else{q.ua=[...document.querySelectorAll(`#q${i} input:checked`)].map(x=>x.value).sort();document.querySelectorAll(`#q${i} .opt`).forEach(o=>o.classList.toggle("sel",q.ua.includes(o.dataset.l)))}
+});
+$("qs").addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;const i=+b.dataset.i;
+ if(b.classList.contains("cp"))copy(qText(Q[i],i)+(submitted?`\nMy answer: ${fmtU(Q[i])}\nGenerated answer: ${fmtA(Q[i])}\nGenerated explanation: ${Q[i].e}`:"")+"\n\nPlease solve this independently and tell me the correct answer with reasoning.",b);
+ if(b.classList.contains("clr")&&!submitted){Q[i].ua=[];document.querySelectorAll(`#q${i} input`).forEach(x=>x.checked=false);document.querySelectorAll(`#q${i} .opt`).forEach(o=>o.classList.remove("sel"))}
+});
+$("btnCopyAll").onclick=e=>copy(Q.map(qText).join("\n\n")+"\n\nPlease solve each question independently and list the answers with brief reasoning.",e.target);
+
+const fmtA=q=>q.t==="num"?(q.a[0]===q.a[1]?q.a[0]:q.a[0]+" to "+q.a[1]):q.a.join(", ");
+const fmtU=q=>q.t==="num"?(q.ua===""?"Not attempted":q.ua):(q.ua.length?q.ua.join(", "):"Not attempted");
+function attempted(q){return q.t==="num"?q.ua!=="":q.ua.length>0}
+function correct(q){if(!attempted(q))return false;if(q.t==="num"){const v=parseFloat(q.ua);return !isNaN(v)&&v>=q.a[0]-1e-9&&v<=q.a[1]+1e-9}return q.ua.join()===q.a.join()}
+
+function submit(){
+ if(submitted)return;submitted=true;clearInterval(timer);$("btnSubmit").disabled=true;$("btnPause").disabled=true;
+ let sc=0,c=0,w=0,s=0,max=0;
+ Q.forEach((q,i)=>{
+  max+=q.m;const el=$("q"+i),r=el.querySelector(".res");el.querySelectorAll("input,button.clr").forEach(x=>x.disabled=true);
+  const at=attempted(q),ok=correct(q);
+  if(!at){s++;el.classList.add("skip")}else if(ok){c++;sc+=q.m;el.classList.add("right")}else{w++;el.classList.add("wrong");if(q.t==="mcq")sc-=q.m/3}
+  if(q.t!=="num")el.querySelectorAll(".opt").forEach(o=>{o.classList.remove("sel");const l=o.dataset.l;if(q.a.includes(l))o.classList.add("corr");else if(q.ua.includes(l))o.classList.add("mis")});
+  r.classList.remove("hidden");
+  r.innerHTML=`<b>${!at?"Not attempted":ok?"Correct":"Incorrect"}</b><br>Your answer: ${esc(fmtU(q))}<br>Correct answer: ${esc(fmtA(q))}<br>Explanation: ${esc(q.e||"Not provided.")}<div class="hint">Generated by AI. If it looks wrong, use Copy and check with another agent.</div>`;
+ });
+ renderMath($("qs"));
+ const sm=$("summary");sm.classList.remove("hidden");
+ sm.innerHTML=`<h2>Result</h2><div class="sum"><div><strong>${sc.toFixed(2)} / ${max}</strong>Score</div><div><strong>${c}</strong>Correct</div><div><strong>${w}</strong>Incorrect</div><div><strong>${s}</strong>Skipped</div><div><strong>${fmtT(secs-Math.max(left,0))}</strong>Time used</div></div><div class="hint">Marking: MCQ wrong answers lose 1/3 of the question's marks; MSQ and numerical have no negative marking and MSQ needs the exact set.</div>`;
+ $("after").classList.remove("hidden");window.scrollTo(0,0);Q.score=sc;Q.max=max;Q.stats={c,w,s};
+}
+const fmtT=t=>Math.floor(t/60)+"m "+(t%60)+"s";
+$("btnSubmit").onclick=()=>{if(confirm("Submit the test now?"))submit()};
+
+$("btnPdf").onclick=()=>{
+ let h=`<h1>GATE CSE Practice Test</h1><p>Score: ${Q.score.toFixed(2)} / ${Q.max} &nbsp; Correct: ${Q.stats.c} &nbsp; Incorrect: ${Q.stats.w} &nbsp; Skipped: ${Q.stats.s}</p>`;
+ Q.forEach((q,i)=>{h+=`<div class="pq"><b>Q${i+1}.</b> [${q.t.toUpperCase()}, ${q.m} mark${q.m>1?"s":""}, ${esc(q.topic)}]<div class="qt">${esc(q.q)}</div>${q.d?`<div class="dg"><pre>${esc(q.d)}</pre></div>`:""}`+(q.t!=="num"?`<div>A) ${esc(q.c1)}<br>B) ${esc(q.c2)}<br>C) ${esc(q.c3)}<br>D) ${esc(q.c4)}</div>`:"")+`<div><b>Your answer:</b> ${esc(fmtU(q))} &nbsp; <b>Correct answer:</b> ${esc(fmtA(q))} &nbsp; <b>${correct(q)?"Correct":attempted(q)?"Incorrect":"Skipped"}</b></div><div><b>Explanation:</b> ${esc(q.e||"-")}</div></div>`});
+ $("report").innerHTML=h;renderMath($("report"));window.print();
+};
+$("btnJson").onclick=()=>{const o={};Q.forEach((q,i)=>{const x={q:q.q,t:q.t};if(q.d)x.d=q.d;if(q.t!=="num"){x.c1=q.c1;x.c2=q.c2;x.c3=q.c3;x.c4=q.c4}x.a=q.a;x.ua=q.ua;x.e=q.e;x.m=q.m;x.topic=q.topic;o[i+1]=x});
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,2)],{type:"application/json"}));a.download="gate-test.json";a.click()};
+$("btnNew").onclick=()=>{$("test").classList.add("hidden");$("setup").classList.remove("hidden");window.scrollTo(0,0)};
+</script>
+</body>
+</html>
